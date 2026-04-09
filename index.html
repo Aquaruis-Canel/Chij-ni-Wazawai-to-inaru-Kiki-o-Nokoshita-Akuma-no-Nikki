@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wiki — Chijō ni Wazawai</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --color-bg: #0f0f11;
+    --color-surface: #18181b;
+    --color-surface-2: #1f1f23;
+    --color-border: #2a2a30;
+    --color-border-soft: #222228;
+    --color-text: #e8e8ec;
+    --color-text-2: #9a9aaa;
+    --color-text-3: #5f5f70;
+    --color-accent: #c0392b;
+    --radius: 12px;
+    --font: 'Segoe UI', system-ui, sans-serif;
+  }
+  body { background: var(--color-bg); color: var(--color-text); font-family: var(--font); min-height: 100vh; padding: 0; }
+
+  .site-header { background: var(--color-surface); border-bottom: 0.5px solid var(--color-border); padding: 1.5rem 2rem 1rem; position: sticky; top: 0; z-index: 100; }
+  .site-header h1 { font-size: 17px; font-weight: 600; color: var(--color-text); letter-spacing: -.01em; }
+  .site-header p { font-size: 12px; color: var(--color-text-3); margin-top: 2px; }
+  .tab-nav { display: flex; gap: 4px; margin-top: 14px; flex-wrap: wrap; }
+  .tab-btn { padding: 6px 16px; border-radius: 20px; border: 0.5px solid var(--color-border); background: transparent; font-size: 13px; color: var(--color-text-2); cursor: pointer; transition: all .15s; font-family: var(--font); }
+  .tab-btn.active { background: var(--color-accent); border-color: var(--color-accent); color: #fff; }
+  .tab-btn:hover:not(.active) { background: var(--color-surface-2); color: var(--color-text); }
+
+  .content { max-width: 1100px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+  .tab-section { display: none; }
+  .tab-section.visible { display: block; }
+  .section-intro { margin-bottom: 1.75rem; }
+  .section-intro h2 { font-size: 20px; font-weight: 600; color: var(--color-text); margin-bottom: 4px; }
+  .section-intro p { font-size: 13px; color: var(--color-text-2); }
+
+  .filter-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 1.5rem; }
+  .filter-btn { padding: 5px 14px; border: 0.5px solid var(--color-border); border-radius: 20px; background: transparent; font-size: 12px; color: var(--color-text-2); cursor: pointer; transition: all .15s; font-family: var(--font); }
+  .filter-btn.active { border-color: var(--color-accent); color: var(--color-accent); }
+  .filter-btn:hover:not(.active) { background: var(--color-surface-2); color: var(--color-text); }
+
+  .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+  .card { background: var(--color-surface); border: 0.5px solid var(--color-border-soft); border-radius: var(--radius); padding: 1rem 1.125rem; transition: border-color .15s; }
+  .card:hover { border-color: var(--color-border); }
+  .card-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .avatar { width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; flex-shrink: 0; }
+  .av-coral  { background: #2b1a14; color: #e07a5a; }
+  .av-blue   { background: #0d1e2e; color: #5aa0d0; }
+  .av-purple { background: #1a183a; color: #9b8ff0; }
+  .av-teal   { background: #0a1f1c; color: #3db89a; }
+  .av-amber  { background: #261708; color: #d4944a; }
+  .av-pink   { background: #251020; color: #d479a0; }
+  .av-gray   { background: #1c1c20; color: #8888a0; }
+  .av-green  { background: #101d10; color: #62a862; }
+  .av-red    { background: #2a1010; color: #d45050; }
+  .card-meta { flex: 1; min-width: 0; }
+  .card-name { font-size: 13.5px; font-weight: 500; color: var(--color-text); }
+  .card-alias { font-size: 11px; color: var(--color-text-3); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .badges { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; margin-top: 4px; }
+  .badge { display: inline-block; font-size: 10px; padding: 2px 7px; border-radius: 20px; font-weight: 500; }
+  .b-demon     { background: #2b1110; color: #e06060; }
+  .b-human     { background: #0d1e2e; color: #5aa0d0; }
+  .b-hechicero { background: #1a183a; color: #9b8ff0; }
+  .b-yokai     { background: #0a1f1c; color: #3db89a; }
+  .b-agente    { background: #1c1c20; color: #8888a0; }
+  .b-otro      { background: #261708; color: #d4944a; }
+  .b-aliado    { background: #101d10; color: #62a862; }
+  .b-elite     { background: #1a183a; color: #9b8ff0; }
+  .b-kurenai   { background: #2a1010; color: #d45050; }
+  .vol-tag { font-size: 10px; padding: 1px 6px; border-radius: 8px; background: var(--color-surface-2); color: var(--color-text-3); border: 0.5px solid var(--color-border); }
+  .card-desc { font-size: 12px; color: var(--color-text-2); line-height: 1.65; margin-bottom: 8px; }
+  .expand-btn { font-size: 11px; color: var(--color-text-3); background: none; border: none; cursor: pointer; padding: 0; font-family: var(--font); transition: color .15s; }
+  .expand-btn:hover { color: var(--color-text-2); }
+  .card-body { display: none; margin-top: 10px; }
+  .card.open .card-body { display: block; }
+  .sl { font-size: 10px; font-weight: 600; color: var(--color-text-3); text-transform: uppercase; letter-spacing: .06em; margin: 8px 0 3px; }
+  ul.sk { list-style: none; padding: 0; }
+  ul.sk li { font-size: 11px; color: var(--color-text-2); line-height: 1.6; padding-left: 12px; position: relative; }
+  ul.sk li::before { content: "·"; position: absolute; left: 2px; color: var(--color-text-3); }
+  .trivia { font-size: 11px; color: var(--color-text-2); line-height: 1.65; font-style: italic; border-left: 2px solid var(--color-border); padding-left: 10px; margin-top: 8px; }
+
+  /* CLANES */
+  .clan-block { background: var(--color-surface); border: 0.5px solid var(--color-border-soft); border-radius: var(--radius); padding: 1.25rem 1.5rem; margin-bottom: 12px; }
+  .clan-block strong { font-size: 13px; font-weight: 600; color: var(--color-text); display: block; margin-bottom: 6px; }
+  .clan-block p { font-size: 12.5px; color: var(--color-text-2); line-height: 1.7; margin-top: 6px; }
+  .pill-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+  .pill { font-size: 10px; padding: 3px 10px; border-radius: 20px; border: 0.5px solid var(--color-border); color: var(--color-text-3); }
+  .sub-title { font-size: 11px; font-weight: 600; color: var(--color-text-3); text-transform: uppercase; letter-spacing: .06em; padding-bottom: 6px; border-bottom: 0.5px solid var(--color-border-soft); margin: 2rem 0 .85rem; }
+
+  /* HIGHLIGHT badge para nombre revelado */
+  .b-lore { background: #1a2610; color: #7acc50; }
+</style>
+</head>
+<body>
+
+<div class="site-header">
+  <h1>Wiki — Chijō ni Wazawai to Ōinaru Kiki o Nokoshita Akuma no Nikki</h1>
+  <p>Lore expandido · Volúmenes 1 y 2 · Actualizado al Cap. 21</p>
+  <div class="tab-nav">
+    <button class="tab-btn active" onclick="switchTab('obra',this)">La obra</button>
+    <button class="tab-btn" onclick="switchTab('personajes',this)">Personajes</button>
+    <button class="tab-btn" onclick="switchTab('clanes',this)">Clanes y organizaciones</button>
+    <button class="tab-btn" onclick="switchTab('enemigos',this)">Enemigos y antagonistas</button>
+    <button class="tab-btn" onclick="switchTab('mitologia',this)">Seres mitológicos y monstruos</button>
+  </div>
+</div>
+
+<div class="content">
+
+<!-- ══════════════ LA OBRA ══════════════ -->
+<div id="tab-obra" class="tab-section visible">
+  <div class="section-intro">
+    <h2>La obra</h2>
+    <p>Resumen general, contexto, estructura y estado actual de <em>Chijō ni Wazawai to Ōinaru Kiki o Nokoshita Akuma no Nikki.</em></p>
+  </div>
+
+  <div class="sub-title">Ficha general</div>
+
+  <div class="clan-block">
+    <strong>Título completo</strong>
+    <p><em>Chijō ni Wazawai to Ōinaru Kiki o Nokoshita Akuma no Nikki</em> — también conocida como <em>Diary of a Devil / Diario de un demonio.</em> El título completo puede traducirse como «El diario del demonio que dejó calamidad y una gran crisis en la Tierra».</p>
+    <div class="pill-row">
+      <span class="pill">Autora: Aquarius Canel</span>
+      <span class="pill">Idioma: español</span>
+      <span class="pill">Ambientación: Japón contemporáneo</span>
+      <span class="pill">Géneros: sobrenatural · acción · slice of life</span>
+    </div>
+  </div>
+
+  <div class="clan-block">
+    <strong>Estado actual</strong>
+    <p>La obra se divide en dos volúmenes. El <strong>Volumen 1</strong> está completo (Caps. Prólogo – Cap. 25 + 3 capítulos especiales). El <strong>Volumen 2</strong> está en curso, con avance hasta el Cap. 21 («¿La tercera es la vencida?»). El título del Vol. 2 es <em>«¿Un juego de vidas?»</em>, subtitulado <em>«En busca de dar caza».</em></p>
+    <div class="pill-row">
+      <span class="pill">Vol. 1: completo</span>
+      <span class="pill">Vol. 2: en curso</span>
+      <span class="pill">Último capítulo: Cap. 21 (Vol. 2)</span>
+    </div>
+  </div>
+
+  <div class="sub-title">Sinopsis por volumen</div>
+
+  <div class="clan-block">
+    <strong>Volumen 1 — Un demonio hecho cazador</strong>
+    <p>Todo comienza con Ryo, un joven coreano de 17 años que llega a Kioto sin recuerdos de su vida anterior a los 15. Lo que ignora es que su cuerpo lleva dos años habitado por <strong>Chochin Obake</strong>, un yokai linterna de siglos de antigüedad que viaja de huésped en huésped acumulando habilidades de seres mitológicos de todo el mundo. Cuando un demonio ataca la universidad y una cadena de eventos obliga a Chochin a revelar su naturaleza, el yokai termina purgado por el dios de los manantiales de Oshino, y su esencia entra en el cuerpo de una niña humana: <strong>Hana</strong>.</p>
+    <p style="margin-top:10px">Hana despierta con poderes demoníacos que no controla, recuerdos fragmentados de dos seres distintos y cero interés en ser la heroína de nada. Acompañada por el recién liberado Ryo —ahora humano de nuevo— y bajo la tutela errática de su tía Sayori, Hana aprende qué es un demonio, qué es un hechicero, y por qué el mundo sobrenatural japonés lleva siglos en un equilibrio frágil. El volumen la lleva desde Kioto hasta el Monte Fuji, las selvas mesoamericanas y una ciudad maya perdida, enfrentando demonios primitivos, hechiceros clandestinos, un semidiós azteca, chaneques y un misterioso ser de otro mundo llamado Sebastián. Cierra con Hana instalada en Yokohama bajo una identidad nueva, adoptada por Hinata, y comenzando la preparatoria como si nada.</p>
+    <div class="pill-row">
+      <span class="pill">Protagonista inicial: Ryo / Chochin</span>
+      <span class="pill">Protagonista real: Hana</span>
+      <span class="pill">Escenarios: Kioto · Oshino · México · Yokohama</span>
+      <span class="pill">Tema central: identidad y naturaleza</span>
+    </div>
+  </div>
+
+  <div class="clan-block">
+    <strong>Volumen 2 — ¿Un juego de vidas?</strong>
+    <p>Hana lleva meses en Yokohama viviendo algo parecido a una vida normal: preparatoria, equipo de vóleibol, su novela web. Eso termina cuando descubre que un yokai poderoso conocido como <strong>el Cuervo</strong> lleva tiempo operando en la ciudad bajo un patrón sistemático: maldice a jóvenes con mala suerte, drena su energía vital progresivamente y los conduce hacia la autodestrucción o hacia la muerte. El Cuervo llama a esto «el juego de vidas».</p>
+    <p style="margin-top:10px">Hana forma un grupo improvisado junto a <strong>Lin</strong> (hechicera autodidacta cuyo hermano Shion quedó atrapado en el dominio del Cuervo), <strong>Yamamoto Riku</strong> (joven con mala suerte estructural que descubrirá que viajó al pasado al menos dos veces), y <strong>Rei</strong> (amiga humana de Hana cuya familia es destruida por las maldiciones del Cuervo). El volumen escala rápidamente: Hana se separa de su propia esencia demoniaca creando a <strong>Maika</strong>, el Cuervo revela ser un <em>Karasu Tengu</em> degenerado en aberración quimérica, y su secuaz resulta ser una amenaza aún mayor gracias a habilidades de naturaleza conceptual capaces de reescribir las reglas físicas del universo. Al llegar al Cap. 21, el grupo está en su tercera línea de tiempo, habiendo perdido dos veces sin saberlo, y se dirige hacia el puerto viejo de Yokohama sabiendo que los espera una trampa.</p>
+    <div class="pill-row">
+      <span class="pill">Antagonista principal: El Cuervo (Karasu Tengu)</span>
+      <span class="pill">Amenaza mayor: el Secuaz</span>
+      <span class="pill">Escenario central: Yokohama</span>
+      <span class="pill">Tema central: vínculos y elecciones</span>
+    </div>
+  </div>
+
+  <div class="sub-title">Temas y estilo</div>
+
+  <div class="clan-block">
+    <strong>Voz narrativa</strong>
+    <p>La obra está narrada en primera persona por Hana, con capítulos especiales que ceden la voz a otros personajes (Marie, Riku). La voz de Hana es directa, irónica y con tendencia a mezclar observaciones mundanas con situaciones extraordinarias. Su narración suele perder el filo característico en las secuencias de acción prolongadas, recuperándolo en los momentos de quietud. Es una narradora poco fiable en el sentido emocional: describe lo que hace con precisión, pero rara vez admite lo que siente hasta que ya no puede evitarlo.</p>
+  </div>
+
+  <div class="clan-block">
+    <strong>Temas centrales</strong>
+    <p><strong>Identidad y naturaleza:</strong> la pregunta de si Hana es un demonio, un yokai, una diosa o simplemente ella misma recorre toda la obra. Ninguna etiqueta termina de encajar. Lo mismo aplica a Ryo, a Maika y en menor medida a Yamamoto.<br><br>
+    <strong>Vínculos como vulnerabilidad y fortaleza:</strong> el Cuervo opera específicamente sobre los lazos afectivos de sus víctimas. Hana, que comenzó la obra declarando que los amigos son una pérdida de tiempo, construye a su pesar una red de personas que importan. El secuaz lo sabe y lo usa.<br><br>
+    <strong>El coste de las decisiones unilaterales:</strong> Maika cede su poder a Hana sin decírselo, poniéndose en desventaja. Hana protege a Rei sin consultarle. Yamamoto viajó al pasado cargando recuerdos que nadie más tiene. La obra repite que actuar solo por el bien del otro tiene un precio que ese otro no puede pagar porque no sabe que existe.</p>
+  </div>
+
+  <div class="clan-block">
+    <strong>Sistema de poder</strong>
+    <p>El sistema de combate se articula alrededor de tres fuentes: la <strong>energía vital</strong> (humana, manipulable con entrenamiento, base de hechiceros y cazadores), la <strong>esencia demoniaca/yokai</strong> (más densa, acumulable, peligrosa para el entorno), y las <strong>habilidades conceptuales</strong> (manipulación de las leyes físicas de la realidad, sin contrapeso conocido hasta el momento). Hana es singular porque tiene acceso a las tres, aunque no simultáneamente y con costes distintos. La katana de energía vital es efectiva contra demonios en proporción a la maldad del objetivo; dado que Hana carece de maldad real, en el Vol. 1 el hechicero que la usa contra ella queda desconcertado. Las maldiciones del Cuervo operan como parásitos sobre la energía vital del maldito, drenándola progresivamente hacia el Cuervo.</p>
+    <div class="pill-row">
+      <span class="pill">Energía vital → hechiceros</span>
+      <span class="pill">Esencia demoniaca → yokais / demonios</span>
+      <span class="pill">Habilidades conceptuales → Secuaz (sin contrapeso)</span>
+    </div>
+  </div>
+
+  <div class="sub-title">Línea de tiempo de la obra</div>
+
+  <div class="clan-block">
+    <strong>Cronología general</strong>
+    <p><strong>Dos años antes del Vol. 1:</strong> Chochin Obake posee el cuerpo de Ryo tras un incidente en Corea. Ryo pierde sus recuerdos. Chochin convive con la tía Sayori sin revelar su naturaleza.<br><br>
+    <strong>Vol. 1 — Kioto:</strong> Un demonio ataca la universidad. Hana nace como entidad al absorber la esencia de Chochin tras la purificación de Hakusan-Sama. Encuentros con hechiceros, demonios primitivos, cazadores clandestinos.<br><br>
+    <strong>Vol. 1 — Viaje a México:</strong> Hana y Chochin atraviesan la selva mesoamericana, enfrentan chaneques, el ave de aliento de muerte y finalmente a Xiuhcoatl, la serpiente azteca semidiós. Sebastián sella los poderes de Hana. Chochin borra los recuerdos del mundo sobre ella y desaparece.<br><br>
+    <strong>Vol. 1 — Yokohama:</strong> Hana es adoptada por Hinata. Comienza la preparatoria. Enfrenta al Bakeneko (Yami) informante del Cuervo. El Cuervo separa la esencia demoniaca de Hana, creando a Maika.<br><br>
+    <strong>Vol. 2 — Yokohama (líneas de tiempo 1 y 2):</strong> El grupo enfrenta al Cuervo y pierde dos veces. En la primera línea no saben nada. En la segunda Yamamoto tiene los recuerdos del futuro pero el Secuaz los derrota con habilidades conceptuales.<br><br>
+    <strong>Vol. 2 — Yokohama (línea de tiempo 3, actual):</strong> El grupo, con información de dos derrotas anteriores, localiza al Cuervo en el puerto viejo mediante los malditos como anclas. Hana y Lin enfrentan al Secuaz mientras Maika combate al Cuervo en otro plano. Estado: en curso.</p>
+  </div>
+
+  <div class="sub-title">Influencias mitológicas</div>
+
+  <div class="clan-block">
+    <strong>Mitología japonesa</strong>
+    <p>La columna vertebral sobrenatural de la obra. Yokais de distintas categorías (tsukumogami, raiju, bakeneko/nekomata, amefuri kozō, karasu tengu), divinidades sintoístas (Hakusan-Sama como dios de los manantiales), y el sistema de energía vital como interpretación propia del <em>ki</em> japonés. Los hechiceros y cazadores funcionan como una reinterpretación moderna de los <em>onmyōji</em>. El dominio cerrado del Cuervo es consistente con los conceptos de <em>kakuriyo</em> (mundo oculto) en la cosmología sintoísta.</p>
+  </div>
+
+  <div class="clan-block">
+    <strong>Mitología mesoamericana</strong>
+    <p>Presente principalmente en el arco mexicano del Vol. 1. Xiuhcoatl (serpiente de fuego azteca, arma de Huitzilopochtli), los chaneques (guardianes del inframundo totonaca/zapoteca capaces de robar nombres y almas), y la ciudad perdida del Dorado como escenario. La obra distingue claramente entre los seres mesoamericanos, descritos como trascendentales y sin alma, y los yokais japoneses, lo que los hace técnicamente más difíciles de combatir con las herramientas habituales de Hana.</p>
+  </div>
+
+  <div class="clan-block">
+    <strong>Otras referencias</strong>
+    <p>Sebastián proviene de un mundo paralelo donde los yokais enviados por hechiceros se convierten en «Reyes Demonio», con una dinámica de poder distinta a la japonesa. La Voz del Yang introduce conceptos de la filosofía taoísta (dualidad yin-yang) en la narrativa. Los ángeles son mencionados como seres de belleza aterradora cuya naturaleza los humanos modernos ya no pueden comprender. El dios del trueno griego (Zeus) aparece como referencia comparativa.</p>
+  </div>
+
+</div>
+
+<!-- ══════════════ PERSONAJES ══════════════ -->
+<div id="tab-personajes" class="tab-section">
+  <div class="section-intro">
+    <h2>Personajes</h2>
+    <p>Haz clic en una ficha para expandir habilidades y trivia.</p>
+  </div>
+  <div class="filter-bar">
+    <button class="filter-btn active" onclick="filterChars('all',this)">Todos</button>
+    <button class="filter-btn" onclick="filterChars('demon',this)">Demonio</button>
+    <button class="filter-btn" onclick="filterChars('human',this)">Humano</button>
+    <button class="filter-btn" onclick="filterChars('hechicero',this)">Hechicero</button>
+    <button class="filter-btn" onclick="filterChars('yokai',this)">Yokai</button>
+    <button class="filter-btn" onclick="filterChars('otro',this)">Otros</button>
+  </div>
+  <div class="cards-grid" id="char-cards"></div>
+</div>
+
+<!-- ══════════════ CLANES ══════════════ -->
+<div id="tab-clanes" class="tab-section">
+  <div class="section-intro">
+    <h2>Clanes y organizaciones</h2>
+    <p>Linajes, filosofías de combate y cuerpos de élite.</p>
+  </div>
+
+  <div class="sub-title">Clan Kurenai</div>
+
+  <div class="clan-block">
+    <strong>Origen y filosofía de combate</strong>
+    <p>El Clan Kurenai es uno de los pocos linajes de hechiceros que nunca se especializó en purificación ni en exorcismo. Mientras la mayoría de hechiceros expulsan su energía vital hacia el exterior como proyectiles o barreras, los Kurenai aprendieron a hacerla fluir hacia <em>adentro</em>, refinándola dentro de su propio cuerpo hasta transformarla en algo cualitativamente distinto. Eso derivó en un estilo de combate extremadamente preciso y devastador, más cercano a las artes marciales que al combate mágico convencional. Los hechiceros de élite como Mikami reconocen de inmediato sus técnicas en cuanto las ven ejecutadas.</p>
+    <div class="pill-row">
+      <span class="pill">Energía vital internalizada</span>
+      <span class="pill">Estilo físico-mágico</span>
+      <span class="pill">Sin purificación / sin exorcismo</span>
+      <span class="pill">Precisión sobre explosividad</span>
+    </div>
+  </div>
+
+  <div class="clan-block">
+    <strong>El rasgo del linaje: ojos carmesí</strong>
+    <p>El marcador genético del clan son los ojos de color carmesí. Quienes nacen con ellos acceden con plena potencia al núcleo del estilo: canalización interna de la energía vital para potenciar el cuerpo más allá de sus límites humanos. Sin ellos, como fue el caso de Marie, el practicante solo puede operar como un hechicero convencional: efectivo contra yokais (por el carácter purificador de la energía vital humana), pero sin acceso a la dimensión más destructiva del estilo Kurenai.</p>
+    <p style="margin-top:8px">Antes de morir, Marie transmitió el conocimiento completo de sus habilidades a Hana a través de la absorción del alma. Hana puede ahora emular las técnicas Kurenai aunque tampoco posea los ojos carmesí. Esto sorprende profundamente a los hechiceros de élite cuando la ven ejecutar Enshin.</p>
+    <div class="pill-row">
+      <span class="pill">Con carmesí = acceso pleno al estilo</span>
+      <span class="pill">Sin carmesí = estilo convencional</span>
+      <span class="pill">Marie → Hana (transmisión por absorción de alma)</span>
+    </div>
+  </div>
+
+  <div class="clan-block">
+    <strong>Técnica confirmada: Enshin</strong>
+    <p>La única técnica Kurenai nombrada explícitamente hasta el Cap. 19. Consiste en canalizar energía vital desde el centro del pecho hacia los brazos y, finalmente, hasta el arma (en el caso de Hana, la katana de energía vital). El resultado es una sucesión de cortes de alta velocidad y ritmo ofensivo que abruma al rival por acumulación, sin depender de un golpe definitorio. Mikami reacciona con sorpresa visible al reconocerla. Hana admite que la técnica la decepcionó un poco, atribuyendo el resultado a su falta de experiencia real con el estilo.</p>
+    <div class="pill-row">
+      <span class="pill">Canal: pecho → brazos → arma</span>
+      <span class="pill">Ritmo sobre potencia bruta</span>
+      <span class="pill">Cortes encadenados consecutivos</span>
+      <span class="pill">Reconocible por hechiceros de élite</span>
+    </div>
+  </div>
+
+  <div class="sub-title">Hechiceros de élite — Zona 0</div>
+
+  <div class="clan-block">
+    <strong>Contexto operativo</strong>
+    <p>Tres hechiceros de élite fueron desplegados en la preparatoria de Hana, que fue designada como "Zona 0" por el gobierno japonés y las organizaciones de hechiceros tras la aparición pública del Cuervo. Convirtieron el campus en una base de operaciones con tecnología de contención yokai (tubo de vacío para Yami, artefacto piramidal de localización activo). Durante el combate se contuvieron deliberadamente, ya que su objetivo real era el Cuervo, no Maika, y necesitaban todos los recursos disponibles. Al final del Cap. 19 acuerdan una tregua temporal con el grupo de Hana ante el enemigo común.</p>
+    <div class="pill-row">
+      <span class="pill">Trío de élite</span>
+      <span class="pill">Base en Zona 0 (preparatoria)</span>
+      <span class="pill">Tecnología de contención yokai</span>
+      <span class="pill">Tregua temporal con Hana y Maika</span>
+    </div>
+  </div>
+
+  <div class="sub-title">Mussuo Kassei (Lin)</div>
+  <div class="clan-block">
+    <strong>Habilidad autodidacta de Lin</strong>
+    <p>Técnica de acumulación y absorción acelerada de energía vital del entorno, autodenominada por Lin como referencia otaku. En entornos saturados de energía vital (como el espacio aislado del Cap. 19), Lin puede potenciarse a un ritmo muy superior al normal, más que duplicando su poder de combate en el transcurso de un solo enfrentamiento. Esto la convierte en una amenaza que escala con el tiempo en batalla. Kurogane lo reconoce y señala a Mikami que deben terminar el combate rápido antes de que Lin crezca aún más. En el Cap. 19 Lin también copia temporalmente las técnicas de velocidad de Tachibana y de proyección de Mikami, aunque con alto costo físico para sus músculos no entrenados.</p>
+    <div class="pill-row">
+      <span class="pill">Absorción de energía vital del entorno</span>
+      <span class="pill">Potenciación acelerada en combate</span>
+      <span class="pill">Copia temporal de técnicas ajenas</span>
+      <span class="pill">Costo físico alto por uso prematuro</span>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ ENEMIGOS ══════════════ -->
+<div id="tab-enemigos" class="tab-section">
+  <div class="section-intro">
+    <h2>Enemigos y antagonistas</h2>
+    <p>Lore de los antagonistas principales, con el nombre revelado del Cuervo.</p>
+  </div>
+
+  <div class="sub-title">El Cuervo — Karasu Tengu</div>
+
+  <div class="clan-block">
+    <strong>Nombre verdadero revelado: Karasu Tengu (Cap. 19)</strong>
+    <p>Kurogane revela que el nombre verdadero del Cuervo es <strong style="color:var(--color-text)">Karasu Tengu</strong>, una deidad que en el pasado tenía aspecto de cuervo humanoide. Con los siglos degeneró en lo que los hechiceros llaman una "aberración": una quimera de aspecto de grifo de dos patas, fusionando rasgos de cuervo e hiena, de tamaño descomunal. Su poder actual es tan alto que Yami afirma que puede ser más fuerte que muchos dioses.</p>
+    <div class="pill-row">
+      <span class="pill">Nombre: Karasu Tengu</span>
+      <span class="pill">Origen: deidad japonesa degenerada</span>
+      <span class="pill">Aspecto actual: quimera cuervo-hiena</span>
+      <span class="pill">Clasificado como "aberración"</span>
+    </div>
+  </div>
+
+  <div class="clan-block">
+    <strong>Historial documentado por los hechiceros de élite</strong>
+    <p>Según Kurogane, el Karasu Tengu lleva décadas causando problemas en distintas regiones de Japón, siempre siguiendo el mismo patrón: aparece, siembra discordia, destroza familias y desaparece antes de que los hechiceros puedan acorralarlo. Los incidentes documentados incluyen la posguerra en Hokkaido y los incidentes de Osaka en los años 90. En Yokohama, sin embargo, nunca había acumulado tanto poder ni dejado una "huella" tan intensa en una sola ciudad. Los hechiceros lo llevan décadas rastreando sin éxito definitivo.</p>
+    <div class="pill-row">
+      <span class="pill">Posguerra, Hokkaido</span>
+      <span class="pill">Osaka, años 90</span>
+      <span class="pill">Yokohama: mayor acumulación de poder hasta la fecha</span>
+      <span class="pill">Patrón: aparece → siembra discordia → desaparece</span>
+    </div>
+  </div>
+
+  <div class="clan-block">
+    <strong>Relación con los hechiceros de élite</strong>
+    <p>Los hechiceros clasifican al Karasu Tengu como "la aberración". Su postura oficial no contempla aliarse con demonios para combatirlo, lo cual generó la tensión del Cap. 18-19. Sin embargo, al no poder derrotarlo solos, y al constatar que Hana y Maika tampoco constituyen una amenaza activa para humanos inocentes, Kurogane acepta una tregua pragmática: no se atacarán mientras dure la cacería del Karasu Tengu. Después de eliminar a la aberración, los hechiceros retoman su postura original y planean limpiar Yokohama de demonios, incluida Maika.</p>
+    <div class="pill-row">
+      <span class="pill">Clasificación oficial: "aberración"</span>
+      <span class="pill">Tregua temporal acordada en Cap. 19</span>
+      <span class="pill">Post-Cuervo: los hechiceros seguirán cazando demonios</span>
+    </div>
+  </div>
+
+  <div class="sub-title">El Secuaz del Cuervo</div>
+
+  <div class="clan-block">
+    <strong>Teoría actualizada sobre su traición</strong>
+    <p>Maika plantea en el Cap. 18 que el secuaz posiblemente esté elaborando un plan para deshacerse del propio Cuervo y hacerse con su poder. Esto explicaría algunos de sus comportamientos durante el combate del Vol. 2: usó habilidades conceptuales copiadas de Hana y Maika de manera que el Cuervo no esperaría de un simple sirviente. Si el secuaz ya tiene acceso a manipulación conceptual independiente, la amenaza que representa supera con creces la del Karasu Tengu en términos de escala.</p>
+    <div class="pill-row">
+      <span class="pill">Posible traición al Cuervo en curso</span>
+      <span class="pill">Habilidades conceptuales independientes</span>
+      <span class="pill">Cliffhanger principal del Vol. 2</span>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ MITOLOGÍA ══════════════ -->
+<div id="tab-mitologia" class="tab-section">
+  <div class="section-intro">
+    <h2>Seres mitológicos y monstruos</h2>
+    <p>Criaturas sobrenaturales, yokais, divinidades y monstruos que aparecen o son mencionados en la obra. Incluye seres de la mitología japonesa, azteca/mesoamericana y otras tradiciones.</p>
+  </div>
+
+  <div class="sub-title">Yokais japoneses</div>
+
+  <div class="clan-block">
+    <strong>Chochin Obake — Yokai linterna espíritu</strong>
+    <p><em>Origen: mitología japonesa.</em> Un <em>chochin obake</em> es una linterna de papel animada, uno de los <em>tsukumogami</em> (objetos que cobran vida tras cien años). En la obra, el Chochin Obake particular que protagoniza el Vol. 1 es descrito como uno de los yokais más débiles que han existido, aunque lleva siglos acumulando habilidades de seres mitológicos de múltiples culturas viajando de huésped en huésped. Su apariencia verdadera es la de una linterna de papel con un único ojo. Puede tomar la apariencia de su huésped más reciente. Su luz purifica espíritus y puede repeler chaneques. Poseyó a Ryo durante dos años sin devorar su alma, algo inusual en un demonio. Su misión real permanece sin revelar.</p>
+    <div class="pill-row">
+      <span class="pill">Tipo: Tsukumogami / Yokai</span>
+      <span class="pill">Origen: mitología japonesa</span>
+      <span class="pill">Aparece en: Vol. 1</span>
+      <span class="pill">Alias: Linterna inútil</span>
+    </div>
+  </div>
+
+  <div class="clan-block">
+    <strong>Raiju — Yokai del trueno</strong>
+    <p><em>Origen: mitología japonesa.</em> El <em>raiju</em> es una criatura de rayo asociada al dios del trueno Raijin, cuya forma varía según la tradición (gato, lobo, weasel o insecto hecho de rayos). En la obra, Jail es un Raiju con aspecto humano de 15 años que actúa como aprendiz de Kenji Arakawa. Sus poderes incluyen descargas eléctricas, invocar tormentas y comunicarse a través de impulsos eléctricos. Como particularidad, el nombre verdadero de Jail fue robado por los Chaneques, lo que en la tradición yokai tiene una importancia simbólica enorme, ya que el nombre es parte de la identidad del ser.</p>
+    <div class="pill-row">
+      <span class="pill">Tipo: Raiju (yokai del rayo)</span>
+      <span class="pill">Origen: mitología japonesa</span>
+      <span class="pill">Aparece en: Vol. 1</span>
+      <span class="pill">Alias: Jail / El mocoso eléctrico</span>
+    </div>
+  </div>
+
+  <div class="clan-block">
+    <strong>Bakeneko / Nekomata — Yokai gato</strong>
+    <p><em>Origen: mitología japonesa.</em> El <em>bakeneko</em> es un gato que ha vivido suficiente tiempo o ha alcanzado cierto tamaño para adquirir poderes sobrenaturales. Si su cola se bifurca, se convierte en un <em>nekomata</em>, considerado más peligroso y malévolo. En la obra, el ejemplar llamado Nekomata no Yami se autoproclama «guardián de las sombras eternas» y aparece inicialmente en la preparatoria espiando bajo las faldas de las alumnas. Potenciado por el Cuervo, puede crear dominios sellados y aumentar su tamaño hasta el de un monstruo. Tiene pelaje negro brillante y ojos amarillos. Fue derrotado por Hana (sin poderes demoníacos) y posteriormente usado como batería para la teletransportación de Maika. Rei lo cura sin saber que es informante del Cuervo, lo que permite su fuga.</p>
+    <div class="pill-row">
+      <span class="pill">Tipo: Bakeneko / Nekomata</span>
+      <span class="pill">Origen: mitología japonesa</span>
+      <span class="pill">Aparece en: Vol. 2</span>
+      <span class="pill">Alias: Yami / El gato pervertido</span>
+    </div>
+  </div>
+
+  <div class="clan-block">
+    <strong>Amefuri Kozō — Yokai niño del paraguas</strong>
+    <p><em>Origen: mitología japonesa.</em> El <em>amefuri kozō</em> es un yokai infantil asociado a la lluvia, representado como un niño pequeño con un paraguas antiguo en la cabeza. Según la tradición, aparece en los días lluviosos. En la obra, el ejemplar que acompaña a Shion durante su reclusión en el dominio cerrado del Cuervo solo sabe decir «¡Disfruten!» y puede transformar gotas de agua en alimentos variados (arroz, sake, pan de melón, onigiris), lo que permitió a Shion sobrevivir meses. Parece percibir el contexto emocional del entorno. Su única aparición cómica memorable: al ver el baño de la casa de Yamamoto, llena accidentalmente toda la habitación de comida.</p>
+    <div class="pill-row">
+      <span class="pill">Tipo: Amefuri Kozō</span>
+      <span class="pill">Origen: mitología japonesa</span>
+      <span class="pill">Aparece en: Vol. 2</span>
+      <span class="pill">Único diálogo: «¡Disfruten!»</span>
+    </div>
+  </div>
+
+  <div class="clan-block">
+    <strong>Karasu Tengu — Deidad degenerada (El Cuervo)</strong>
+    <p><em>Origen: mitología japonesa.</em> El <em>tengu</em> es una categoría de espíritu sobrenatural en el folclore japonés, con apariencia de humano-ave. Los <em>karasu tengu</em> son la variante más antigua, con cabeza de cuervo, y son considerados los más poderosos y maliciosos. En la obra, el Karasu Tengu es el antagonista central del Vol. 2. Según los hechiceros de élite, era originalmente una deidad de aspecto cuervo humanoide que con los siglos degeneró en una «aberración»: una quimera de aspecto grifo de dos patas con rasgos de cuervo e hiena, de tamaño descomunal. No combate directamente; en cambio, lleva décadas sembrando discordia en distintas regiones de Japón, maldice a jóvenes con mala suerte para drenar sus almas, crea dominios cerrados y controla mentes. El yokai Yami afirma que puede ser más poderoso que muchos dioses. Huyó al ser expuesto por el poder de Rei al final del Vol. 2.</p>
+    <div class="pill-row">
+      <span class="pill">Tipo: Karasu Tengu (deidad degenerada)</span>
+      <span class="pill">Origen: mitología japonesa</span>
+      <span class="pill">Aparece en: Vol. 2</span>
+      <span class="pill">Clasificado como «aberración» por hechiceros</span>
+    </div>
+  </div>
+
+  <div class="sub-title">Divinidades y espíritus guardianes</div>
+
+  <div class="clan-block">
+    <strong>Hakusan-Sama — Dios protector de los manantiales de Oshino</strong>
+    <p><em>Origen: mitología japonesa / sintoísmo.</em> Dios de la montaña y los manantiales vinculado a Oshino Hakkai, una zona de manantiales sagrados al pie del Monte Fuji. En la obra se manifiesta poseyendo al sacerdote del templo local; sus ojos son profundamente negros como el fondo de un lago. Mantiene una barrera permanente de purificación que genera mareo y náuseas en demonios y yokais malignos que se acercan (Ryo lo experimenta en el Vol. 1 y lo llama «racista» porque no hace excepciones). La barrera también protege del resto de criaturas místicas. Habla con Chochin/Hana llevándolos a un plano espiritual del templo donde el cielo no existe. Ordenó a Hana irse, pero terminó siendo el agente de su purificación cuando Hana (en forma de niña despertada) devoró el alma demoniaca de Ryo.</p>
+    <div class="pill-row">
+      <span class="pill">Tipo: Kami / Dios protector</span>
+      <span class="pill">Origen: sintoísmo japonés</span>
+      <span class="pill">Aparece en: Vol. 1</span>
+      <span class="pill">Territorio: Oshino Hakkai</span>
+    </div>
+  </div>
+
+  <div class="clan-block">
+    <strong>La Voz del Yang — Entidad conceptual</strong>
+    <p><em>Origen: filosofía taoísta / concepto dual.</em> En la cosmología taoísta, el <em>yang</em> representa la luz, la actividad y la expansión, en contraposición al <em>yin</em> oscuro y pasivo. En la obra, la Voz del Yang se identifica como «el yang de algo» y afirma haber nacido como un pequeño haz de luz que fue cobrando fuerza con los siglos. No sabe quién es. Se comunica con Hana mientras duerme. Describe a los ángeles como seres de belleza aterradora para los humanos, y afirma que los dioses temen a la raza humana por ser la única libre de tejer su propio destino. El Cuervo usó al Yang como herramienta involuntaria para separar la esencia demoniaca de Hana, creando a Maika. Se especula que podría ser la esencia residual de Ryo/Chochin dentro de Hana.</p>
+    <div class="pill-row">
+      <span class="pill">Tipo: Entidad conceptual (yang)</span>
+      <span class="pill">Aparece en: Vol. 2</span>
+      <span class="pill">Usado como herramienta por el Cuervo</span>
+      <span class="pill">Identidad: sin revelar</span>
+    </div>
+  </div>
+
+  <div class="sub-title">Criaturas mesoamericanas</div>
+
+  <div class="clan-block">
+    <strong>Xiuhcoatl — Serpiente de fuego azteca</strong>
+    <p><em>Origen: mitología azteca.</em> El <em>Xiuhcoatl</em> (en náhuatl: «serpiente de turquesa» o «serpiente de fuego») era el arma mística del dios Huitzilopochtli y estaba asociado al fuego celeste y a los rayos. En la obra aparece como el guardián de la pirámide más grande de la ciudad perdida del Dorado (Cap. 19-20, Vol. 1). Se describe como una serpiente enorme de escamas de metal fundido con ojos que arden «como el infierno» e incrustaciones de láminas doradas con clavos gigantes en el lomo. Bebe lava y crece al hacerlo. Está encadenada al lago de lava del fondo de la cámara y no puede salir completamente. Puede disparar rayos a velocidad de la luz, escupir lava y enviar serpientes de luz como proyectiles. No posee alma al ser un ser trascendental divino, lo que hace imposible combatirla con las técnicas habituales de Hana. Hana logra vencerla parcialmente usando un pilar como palanca y apuñalándola en las fauces con energía vital que estalla desde dentro.</p>
+    <div class="pill-row">
+      <span class="pill">Tipo: Serpiente divina azteca</span>
+      <span class="pill">Origen: mitología azteca (Huitzilopochtli)</span>
+      <span class="pill">Aparece en: Vol. 1, Caps. 19-20</span>
+      <span class="pill">Clasificación: semidiós / ser trascendental</span>
+    </div>
+  </div>
+
+  <div class="clan-block">
+    <strong>Chaneques — Guardianes del inframundo mesoamericano</strong>
+    <p><em>Origen: mitología mesoamericana (totonaca / zapoteca).</em> Los <em>chaneques</em> son seres sin cuerpo físico de la mitología mesoamericana, asociados a la naturaleza y al inframundo. Según la tradición, pueden robar el alma de una persona causándole enfermedad. En la obra, los chaneques son seres sin cuerpo cuyas habilidades son más psicológicas que físicas: pueden espantar pero no causar daño físico directo. Hana los describe como aterradores pese a sus limitaciones, y admite que les tiene miedo. Son capaces de robar el nombre verdadero de otros seres (le robaron el nombre a Jail/Raiju). Chochin Obake había acumulado habilidades de otros seres mitológicos que le permitían repelerlos. En la narrativa actúan como una amenaza de fondo en la región mesoamericana donde Hana y Chochin viajan en el Vol. 1.</p>
+    <div class="pill-row">
+      <span class="pill">Tipo: Seres del inframundo sin cuerpo</span>
+      <span class="pill">Origen: mitología mesoamericana</span>
+      <span class="pill">Aparece en: Vol. 1</span>
+      <span class="pill">Habilidad notable: robar nombres verdaderos</span>
+    </div>
+  </div>
+
+  <div class="clan-block">
+    <strong>El ave de aliento de muerte</strong>
+    <p><em>Origen: posiblemente vinculado a tradiciones mesoamericanas del inframundo.</em> Criatura sin cuerpo físico de plumaje oscuro, de gran tamaño, encontrada por Hana y Chochin en la selva durante su viaje hacia la ciudad perdida (Vol. 1). Se comporta como un ave común tomando agua, pero al ser atacada se revela sobrenatural: cualquier ataque físico la atraviesa como una nube negra. Cuando se eleva, abre el pico y expulsa un aliento de muerte que desintegra todo a su alrededor: árboles, el arroyo y cualquier materia orgánica, dejando un desierto completo. Hana y Chochin sobreviven únicamente gracias a la combinación de la barrera de energía vital de Hana envuelta en la luz purificadora de Chochin. El aliento tarda horas en disiparse. Hana lo compara con el aliento de un dragón y afirma que «daría terror hasta al mismísimo dios del trueno griego».</p>
+    <div class="pill-row">
+      <span class="pill">Tipo: Ave espectral / Sin cuerpo físico</span>
+      <span class="pill">Habilidad: aliento de muerte desintegrador</span>
+      <span class="pill">Aparece en: Vol. 1</span>
+      <span class="pill">Región: selva mesoamericana</span>
+    </div>
+  </div>
+
+  <div class="sub-title">Monstruos sin clasificación / Demonios primitivos</div>
+
+  <div class="clan-block">
+    <strong>Demonios primitivos — La horda viscosa</strong>
+    <p><em>Clasificación interna de la obra.</em> Seres demoníacos de inteligencia nula o casi nula. El primer demonio que Hana presencia en el Vol. 1 (quienes atacan su aldea Natal). Los ejemplares más representativos son los encontrados en el caserío de Oshino: criaturas viscosas de color morado, llenas de babas, capaces de lanzar ácido y tentáculos que se regeneran. Devoran las almas de sus víctimas. Se mueven en manada y siguen a un líder. Cuando el líder escapa abriendo un portal, el resto lo sigue. El aura que emiten distorsiona el espacio visualmente a su alrededor. Las técnicas de energía vital (katana espiritual) no funcionan contra ellos porque combatir esencia demoniaca con esencia demoniaca es ineficaz. Su debilidad es la energía vital humana pura. El primer demonio de la universidad fue mucho más fuerte que la horda del caserío y poseía habla y razonamiento básico.</p>
+    <div class="pill-row">
+      <span class="pill">Tipo: Demonios de baja inteligencia</span>
+      <span class="pill">Aparece en: Vol. 1</span>
+      <span class="pill">Regeneración de tentáculos</span>
+      <span class="pill">Viajan en manada con líder</span>
+    </div>
+  </div>
+
+  <div class="clan-block">
+    <strong>El primer demonio (atacante de la universidad)</strong>
+    <p><em>Clasificación interna de la obra.</em> Demonio de nivel considerablemente superior a la horda primitiva. Tez morada, muy corpulento, pelo de punta. A diferencia de los demonios del caserío, posee habla y una identidad propia: se identifica a sí mismo como demonio y actúa con intención deliberada. Masacró oficiales del ejército con facilidad extrema, decapitándolos «como si fuesen muñecos de trapo». Fue el detonante del incidente de la universidad de Kioto con el que abre el Vol. 1. Una silueta desconocida, quien después se descubre es el mismo Sebastián, lo combatió mientras Ryo escapaba. Su nivel de poder queda implícito como muy superior a lo que los hechiceros comunes pueden manejar, aunque inferior al de demonios como Hana.</p>
+    <div class="pill-row">
+      <span class="pill">Tipo: Demonio con habla y consciencia</span>
+      <span class="pill">Aparece en: Vol. 1, Prólogo</span>
+      <span class="pill">Evento: ataque a la universidad de Kioto</span>
+      <span class="pill">Destino: desconocido</span>
+    </div>
+  </div>
+
+  <div class="clan-block">
+    <strong>Secuaz del Cuervo — Yokai de habilidades conceptuales</strong>
+    <p><em>Clasificación interna de la obra.</em> El sicario directo del Cuervo. Hombre gordo con abrigo de cuero raído. Su poder es de naturaleza conceptual: puede alterar las reglas físicas del universo, incluyendo distancias, trayectorias y la naturaleza misma de las habilidades ajenas. Copió las habilidades de Hana y Maika y las invirtió contra ellas. Puede proyectar una forma ficticia dentro de los dominios para confundir al rival. Elimina a quienes saben demasiado sobre sus habilidades conceptuales (asesinó a Aiko). Maika sospecha que planea traicionar al Cuervo para absorber su poder. Si es así, representa una amenaza mayor que el propio Karasu Tengu. Al final del Vol. 2 permanece sin ser derrotado, siendo el principal cliffhanger de la obra.</p>
+    <div class="pill-row">
+      <span class="pill">Tipo: Yokai / Habilidades conceptuales</span>
+      <span class="pill">Aparece en: Vol. 2</span>
+      <span class="pill">Sin derrota confirmada</span>
+      <span class="pill">Posible traición al Cuervo</span>
+    </div>
+  </div>
+
+  <div class="sub-title">Seres mencionados o referenciados</div>
+
+  <div class="clan-block">
+    <strong>Ángeles — Seres de belleza aterradora</strong>
+    <p>Mencionados por la Voz del Yang en el Vol. 2. Según la entidad, los ángeles son «seres bellos, pero su belleza es simplemente aterradora para los humanos» y solo puede ser comprendida por «seres inocentes y divinos». La humanidad se aleja cada vez más de esa comprensión. Son descritos como seres de luz cuya naturaleza no se adapta al mundo humano moderno. No aparecen físicamente en la obra hasta el Vol. 2.</p>
+    <div class="pill-row">
+      <span class="pill">Mencionados por: la Voz del Yang</span>
+      <span class="pill">Aparece en: Vol. 2 (referencia)</span>
+    </div>
+  </div>
+
+  <div class="clan-block">
+    <strong>Youkais menores y espíritus (categoría general)</strong>
+    <p>A lo largo de ambos volúmenes se hace referencia a la existencia de múltiples tipos de yokais en el universo de la obra. Se establece que los yokais poderosos suelen ser más inteligentes y estratégicos, mientras que los débiles actúan por instinto. Las técnicas de energía vital de los hechiceros funcionan en general contra yokais y demonios, aunque hay excepciones. Los yokais malignos encuentran apetitosas las almas humanas. Hana menciona en el Vol. 1 que, dado el nivel de lo que presenció, la existencia de otras criaturas místicas como «Youkai o espíritus malignos» no le sorprendería ya. La obra también referencia la existencia de dioses de otras mitologías: el dios del trueno griego (Zeus), aunque solo como comparación.</p>
+    <div class="pill-row">
+      <span class="pill">Categoría: yokais y espíritus varios</span>
+      <span class="pill">Vol. 1 y 2</span>
+      <span class="pill">Regla: energía vital efectiva contra la mayoría</span>
+    </div>
+  </div>
+
+</div>
+
+</div><!-- /content -->
+
+<script>
+const chars = [
+  {name:"Inoue Hana",alias:"La demonio social · Hana-Chan",av:"av-coral",tipo:"demon",bLabel:"Demonio híbrida",bClass:"b-demon",vol:"Vol 1 & 2",
+  desc:"Protagonista. Humana de 10 años convertida en demonio al absorber la energía del Chochin Obake. Su apariencia física crece en proporción a su poder acumulado (aspecto de 16-18 años). Cabello negro, ojos rojos, tez clara. Adoptada por Hinata. Escribe una novela web y entrena en el equipo de vóleibol. Sueña con ser doctora o enfermera.",
+  of:["Manipulación espacial: desplazamiento instantáneo, levitación y tornados devastadores","Katana de energía vital: drena la vida de demonios y yokais","Devorar almas: absorbe esencia, recuerdos y habilidades del muerto","Cuchillas, kunais y escopeta de energía vital","Enshin (técnica Kurenai aprendida de Marie): flujo de energía vital interna pecho→brazos→arma para cortes encadenados","Expulsión de aura miasma: mata al instante a quienes se exponen","Descarga eléctrica (heredada de Jail): incapacita a través del contacto físico"],
+  def:["Barreras de energía vital en múltiples capas","Regeneración acelerada (heredada de Marie)","Instinto predictivo de peligros e intenciones (anulable si el atacante no tiene intención clara)","Forma demoniaca: escamas, alas negras, garras y cola canalizadora"],
+  trivia:"Terror a las agujas y chaneques. Al separarse de su esencia demoniaca (Maika), ambas comparten conciencia y pensamientos. Mikami descubre que su instinto se puede anular acercándose sin intención ofensiva declarada. En el Cap. 19 usa una descarga eléctrica para noquear a Mikami en el momento en que Maika lo distrae con el revólver de Lin, lo que confirma que incorporó la habilidad de Jail a su arsenal cotidiano. Sus habilidades son de naturaleza conceptual: puede hacer cosas porque cree que puede."},
+
+  {name:"Hana 2 / Maika",alias:"La esencia demoniaca · La contraparte",av:"av-red",tipo:"demon",bLabel:"Demonio (esencia separada)",bClass:"b-demon",vol:"Vol 2",
+  desc:"La esencia demoniaca de Hana materializada en cuerpo propio. Comparte conciencia con Hana pero actúa de forma autónoma. Más fría, calculadora y estratégica. Hinata le dio el nombre Maika. En el Cap. 19 usa el poder del bakeneko Yami como batería para activar la teletransportación en un entorno saturado de energía vital que normalmente anularía sus habilidades. Profetizada para morir a manos del Secuaz.",
+  of:["Katana oscura: versión corrompida de la katana de energía vital, infundida con esencia yokai","Teletransportación de intercambio: permuta su posición con la de otra persona simultáneamente","Poder demoniaco emitido como señuelo para engañar a hechiceros","Devorar almas parcialmente: absorbe fragmentos de conocimiento sin matar al objetivo","Telepatía con Hana (habilidad descubierta en combate)","Inhibición del flujo de poder hacia Hana (puede cortarle el suministro a voluntad)","Transformación demoniaca parcial: escamas, garras"],
+  def:["Barreras de energía oscura","No necesita comer ni dormir","Evasión inteligente: velocidad de reacción y lectura táctica sin habilidades activas","Barrera interior que inhibió los instintos devoradores de Hana al inicio de su separación"],
+  trivia:"En el Cap. 19 devora partes del alma de los tres hechiceros de élite para leer su conocimiento sin matarlos, lo que desconcerta profundamente al trío. Revela que fue ella quien inhibió los sentimientos de Hana cuando ambas eran un solo ser, y que desde el primer instante de su separación sintió el instinto de devorar a Hana (naturaleza demoniaca hacia el huésped), pero algo lo impidió. Usar a Yami como batería fue un movimiento brillante: convierte la saturación de energía vital hostil del entorno en ventaja."},
+
+  {name:"Yamamoto Riku",alias:"El maldito de la preparatoria",av:"av-gray",tipo:"human",bLabel:"Humano (maldito)",bClass:"b-human",vol:"Vol 1 & 2",
+  desc:"Estudiante de preparatoria con mala suerte estructural desde la infancia. Su hermana Naomi murió atropellada. Expresión inexpresiva ('cara de pez muerto'). Tras ser liberado de la maldición del Cuervo, se une al grupo. Tiene una capacidad innata de observar y deducir sin llamar la atención.",
+  of:["Barrera básica de energía vital","Instinto de supervivencia muy agudo"],
+  def:["Barrera de energía vital básica"],
+  trivia:"Tiene la habilidad de viajar al pasado (enviado por Hana 2 moribunda) y regresó con el recuerdo del futuro. Lin es su hermana adoptiva/de crianza. Sugirió la estrategia clave: reunir a todos los malditos para localizar al Cuervo. Ha viajado al pasado al menos dos veces en líneas de tiempo distintas."},
+
+  {name:"Fukuda Rei",alias:"La presidenta analítica",av:"av-pink",tipo:"human",bLabel:"Humana (maga latente)",bClass:"b-human",vol:"Vol 1 & 2",
+  desc:"Compañera de clase de Hana. Ojos verdes, pelo negro liso hasta la cintura. Muy perspicaz. Era amiga de infancia de Riku. Parte del equipo de vóleibol. El estrés de los eventos despierta su linaje mágico oculto: desciende de magos de otro mundo asentados en Japón hace siglos.",
+  of:["Círculo mágico del tamaño de un campo de béisbol: disipa todo poder de yokai y demonio en un radio enorme (habilidad despertada por el peligro)"],
+  def:["Anillo de energía vital (regalo de Hana)","Tiara protectora anti-maldición (regalo de Hana)","Barrera mágica básica (latente)"],
+  trivia:"Fue quien ahuyentó al Cuervo en su forma física al lanzar una luz dorada de su cuerpo. Su poder es tan potente que incluso afectó a Hana 2. El gobierno encubrió el evento como 'espectáculo de drones'. Sus poderes se asemejan a los círculos mágicos de Sebastián."},
+
+  {name:"Yamamoto Lin",alias:"La pistolera · La prodigio",av:"av-teal",tipo:"human",bLabel:"Humana (hechicera autodidacta)",bClass:"b-human",vol:"Vol 2",
+  desc:"Hermana de crianza de Riku. Directa y desconfiada al principio. Alta energía vital que la hace candidata prodigio. En semanas alcanza el nivel de un hechicero promedio. En el Cap. 19 noqueó a Tachibana Souta (hechicero de élite) con su revólver de energía vital, copió temporalmente las técnicas de velocidad de Tachibana y de proyección de Mikami, y dejó fuera de combate a Kurogane con una explosión final.",
+  of:["Revólver de energía vital: dispara balas que se incrustan en el cuerpo y expulsan violentamente la energía vital del objetivo, dejándolo inconsciente sin herida física","Mussuo Kassei: absorción acelerada de energía vital del entorno que duplica o más su poder en combate","Copia temporal de técnicas ajenas (Cap. 19: velocidad de Tachibana, proyección espectral de Mikami)","Explosión de energía vital a quema ropa"],
+  def:["Barreras de energía vital (forma ovalada)","Anillo protector de Hana","Escala de poder durante el combate en entornos con alta energía vital"],
+  trivia:"En el Cap. 19 noqueó sola a los tres hechiceros de élite pese a que estos se contenían, confirmando que ya superó con creces el nivel de Marie. Kurogane la llama explícitamente una amenaza que 'se hace fuerte con el pasar del tiempo'. La copia de técnicas la agota rápidamente porque su musculatura aún no está entrenada para sostenerlas. Dice haber ganado confianza desde que su hermano Shion regresó. Hana admite con vergüenza que Lin ya la supera en pelea uno a uno."},
+
+  {name:"Kurenai Marie",alias:"La hechicera sin carmesí",av:"av-purple",tipo:"hechicero",bLabel:"Hechicera (Clan Kurenai)",bClass:"b-kurenai",vol:"Vol 1",
+  desc:"Amiga de infancia de Ryo. Cabello teñido de rojo, ojos negros profundos (nunca tuvo los carmesí del linaje). Entrenada desde niña con métodos violentos. La más débil del clan por carecer del rasgo hereditario, aunque efectiva contra yokais. Muere en la explosión de la universidad de Kioto.",
+  of:["Enshin (técnica Kurenai parcial): flujo de energía vital interna hacia el arma","Curación y ataques con energía vital","Combate con lanza infundida en energía vital","Explosiones de energía vital concentrada"],
+  def:["Regeneración activa de heridas","Escudos y barreras de energía vital"],
+  trivia:"Nació sin los ojos carmesí del linaje, lo que la convertía en la 'más débil' de la familia. Antes de morir transmitió el conocimiento completo de sus habilidades a Hana mediante absorción del alma. Fue la única hechicera que no pudo matar a quien debía (Ryo/Chochin) por vínculos afectivos, y su madre la azotaba por hacer amigos."},
+
+  {name:"Kurogane Reiji",alias:"El capitán · La espada envainada",av:"av-purple",tipo:"hechicero",bLabel:"Hechicero de élite · Capitán",bClass:"b-elite",vol:"Vol 2",
+  desc:"Líder del trío de élite. Alto, delgado, espalda recta, cabello negro hacia atrás. Ojos gris opaco sin expresión. Abrigo oscuro bien ajustado. Flujo vital compacto y contenido como una espada envainada. Apuesta por la precisión y la economía de movimientos. Es quien propone y cierra la tregua con Hana y Maika al final del Cap. 19.",
+  of:["Cuchillas de energía vital a larga distancia capaces de traspasar barreras convencionales","Hoz materializada de energía vital: ejecuta cortes en arco que generan medias lunas de energía de crecimiento dinámico","Energía vital concentrada en puntos específicos para destruir barreras","Daggers de energía vital para deflectar proyectiles en vuelo"],
+  def:["Control total de su emisión de energía vital: imposible leer su intención antes del ataque","Contención extrema: emite el mínimo de poder necesario","Parry limpio capaz de desviar las balas del revólver de energía vital de Lin"],
+  trivia:"En el Cap. 19 comparte información sobre el historial del Karasu Tengu que los hechiceros llevan décadas rastreando. Acepta la tregua con pragmatismo frio: sabe que solos no pueden vencer al Cuervo. Deja claro que una vez termine el Cuervo, los hechiceros retomarán la caza de demonios en Yokohama, incluida Maika. Lin lo deja fuera de combate con una explosión de energía vital a quema ropa, lo que provoca que se ría para sí mismo con una mezcla de fastidio y admiración."},
+
+  {name:"Mikami Genshiro",alias:"El inestable",av:"av-blue",tipo:"hechicero",bLabel:"Hechicero de élite",bClass:"b-elite",vol:"Vol 2",
+  desc:"Cabello castaño claro, algo desordenado sobre la frente. Expresión incómoda de alguien que preferiría no estar ahí. Ojos vivos e inquietos. Chaqueta clara y botas desgastadas. Energía vital inestable, potente pero dependiente del impulso emocional. Es el más frustrado de los tres al final del combate.",
+  of:["Intercambio de posición con objetos en vuelo (suplanta a su propio gancho a distancia)","Cuerpo borroso/proyección espectral: su silueta se vuelve imprecisa y los ataques lo atraviesan","Movilidad tridimensional extrema usando energía vital como base","Púa de hierro materializada con energía vital","Daga de cuerpo a cuerpo de energía vital"],
+  def:["Cuerpo borroso como evasión pasiva","Capacidad de bloquear balas del revólver de Lin con su arma","Velocidad de reacción superior a la percepción visual normal"],
+  trivia:"Reconoce el Enshin de Hana inmediatamente y su sorpresa es visible: sabe que es exclusivo del Clan Kurenai. En cuanto lo capta, ordena a los otros 'acaben con ella de una buena vez' y desciende hacia Maika. Descubrió que el instinto de Hana se puede anular acercándose sin intención ofensiva declarada, lo que le permite atraparla de rehén brevemente. Maika lo libera noqueándolo en la nuca cuando él la sujeta, usando el revólver de Lin pegado a su cabeza."},
+
+  {name:"Tachibana Souta",alias:"El impulsivo · Ryan",av:"av-coral",tipo:"hechicero",bLabel:"Hechicero de élite",bClass:"b-elite",vol:"Vol 2",
+  desc:"También llamado Ryan por Kurogane. Parece el más joven del trío. Cabello teñido de rojo. Imposible leer su expresión ni la naturaleza de su energía vital. Uniforme de preparatoria vecina. Fue el primero en atacar a Lin en cuanto ella terminó de hablar, y el primero en caer noqueado.",
+  of:["Velocidad de movimiento extrema: se desplaza tan rápido que solo deja una silueta","Golpe corporal de alta concusión canalizado con energía vital"],
+  def:["Naturaleza de energía vital completamente ilegible para Hana y Maika","Defensa eficaz bajo velocidad extrema"],
+  trivia:"Es el único del trío que bajó la guardia al ver a Lin en el suelo, error que Lin aprovechó para dispararle a quema ropa. La bala no causó herida física; revolvió y expulsó violentamente su energía vital desde dentro, dejándolo inconsciente al instante. Maika señala que incluso Tachibana, el más inestable de los tres, no desató su verdadera naturaleza durante el combate."},
+
+  {name:"Hinata",alias:"Madre",av:"av-pink",tipo:"human",bLabel:"Humana",bClass:"b-human",vol:"Vol 1 & 2",
+  desc:"Funcionaria del Departamento de Asuntos Infantiles de Yokohama. Siempre en traje de oficinista. Adoptó a Hana. Perdió a su hija biológica (atropellada por un camión). Rol maternal genuino y firme. Cuando ve a Hana y Maika juntas por primera vez, se desmaya.",
+  of:["Ninguna"],def:["Collar de energía vital de Hana"],
+  trivia:"Su hija fallecida tiene parecido físico con Hana. Acepta la naturaleza sobrenatural de Hana con pragmatismo. Su arma definitiva es la amenaza de cortar el internet."},
+
+  {name:"El Cuervo — Karasu Tengu",alias:"La Aberración · El Yokai del Juego",av:"av-gray",tipo:"yokai",bLabel:"Deidad degenerada (antagonista)",bClass:"b-yokai",vol:"Vol 2",
+  desc:"Antagonista central del Vol 2. Nombre verdadero revelado en el Cap. 19: Karasu Tengu. Antigua deidad japonesa de aspecto cuervo humanoide que degeneró en una aberración de forma quimérica (grifo de dos patas con rasgos de cuervo e hiena). Lleva décadas sembrado discordia en distintas regiones de Japón siguiendo siempre el mismo patrón.",
+  of:["Maldiciones de mala suerte que drenan el alma","Creación de dominios cerrados y espacios superpuestos","Control mental indirecto de personas","Separación de la esencia demoniaca de Hana (usando el Yang)","Acumulación de poder excepcional: en Yokohama alcanzó un nivel nunca antes visto"],
+  def:["Opera fuera del radar de cazademonios (energía no detectable)","Evita el combate directo sistemáticamente","Cualquier persona que conoce el Juego queda maldita","Historial de décadas eludiéndoa los hechiceros de élite"],
+  trivia:"Incidentes documentados: posguerra en Hokkaido y Osaka en los años 90. En Yokohama acumuló más poder que en cualquier episodio anterior. Yami afirma que puede ser más poderoso que muchos dioses. Los hechiceros de élite lo llevan décadas rastreando sin éxito definitivo. Huyó expuesto cuando Rei desplegó su poder mágico al final del Vol 2."},
+
+  {name:"El Secuaz del Cuervo",alias:"El Gordo del Abrigo",av:"av-red",tipo:"demon",bLabel:"Yokai secuaz (posible traidor)",bClass:"b-demon",vol:"Vol 2",
+  desc:"El sicario directo del Cuervo. Hombre gordo con abrigo de cuero raído, expresión de aburrimiento eterno. Emana poder absurdo. Su habilidad más peligrosa: manipular las reglas físicas del universo (habilidades conceptuales). Copió las habilidades de Hana y Maika. Maika sospecha que planea traicionar al Cuervo y hacerse con su poder.",
+  of:["Alteración conceptual de distancias y reglas físicas del universo","Copia y uso inverso de habilidades ajenas","Invertir regeneración, barrera, absorción de alma contra sus dueñas originales","Proyección de forma ficticia en dominios","Matar silenciando el conocimiento (eliminó a Aiko por saber demasiado sobre habilidades conceptuales)"],
+  def:["Prácticamente inmortal en combate convencional","Neutraliza ataques antes de que impacten","Alteración de la distancia relativa entre combatientes"],
+  trivia:"Aiko lo describe como alguien que 'reescribe las reglas del universo'. Maika plantea en el Cap. 18 que posiblemente esté preparando una traición al Cuervo para quedarse con su poder. Si es así, el nivel de amenaza que representa supera al del propio Karasu Tengu. Hana y Hana 2 aún no lo derrotan, siendo el cliffhanger principal del Vol 2."},
+
+  {name:"Yami (Nekomata no Yami)",alias:"El gato pervertido · La batería",av:"av-gray",tipo:"yokai",bLabel:"Yokai (Nekomata)",bClass:"b-yokai",vol:"Vol 2",
+  desc:"Yokai tipo Bakeneko/Nekomata potenciado por el Cuervo. Se autoproclama 'guardián de las sombras eternas'. Aspecto de gato negro enorme en combate. Con el poder del Cuervo puede crear dominios sellados. Tiene un problema de perversión crónica. En el Cap. 18-19 Maika lo usa como batería para activar su teletransportación en un entorno de energía vital hostil.",
+  of:["Zarpazo a escala monstruosa","Rugido que aturde y desorienta","Creación de dominios sellados (con poder del Cuervo)","Ráfagas de viento para espiar bajo las faldas (habilidad real, tristemente)"],
+  def:["Regeneración básica","Alta resistencia física en forma potenciada"],
+  trivia:"Era el informante del Cuervo en la preparatoria. Hana lo derrota pero no lo mata. Lo encerró en una cúpula y lo usó como batería. Rei lo cura sin saber que es informante y Yami escapa. Al final del Vol 2 afirma que el Cuervo puede ser más poderoso que muchos dioses, y recibe una patada de Hana por ello. Único arrepentimiento: 'No debí obedecer las órdenes de ese tipo'."},
+
+  {name:"Chochin Obake",alias:"Linterna inútil",av:"av-green",tipo:"yokai",bLabel:"Yokai",bClass:"b-yokai",vol:"Vol 1",
+  desc:"Yokai de tipo linterna espíritu con siglos de existencia. Viajó de huésped en huésped acumulando habilidades de seres mitológicos de todo el mundo. Habitó a Ryo durante dos años. Apariencia real: linterna de papel con un ojo. Puede tomar la apariencia de Ryo.",
+  of:["Luz purificadora que repele espíritus y chaneques","Ilusiones","Habilidades acumuladas de múltiples mitologías (no reveladas)"],
+  def:["Inmunidad a ataques físicos (sin cuerpo)","Entrada y salida de cuerpos voluntariamente"],
+  trivia:"Se introdujo voluntariamente en Hana para evitar ser purificado. Borró todos los recuerdos del mundo sobre Hana antes de partir. Declaró que Hana 'no era quien buscaba', sugiriendo una misión más grande. Su esencia residual en Hana le da un 'desbloqueo' del instinto en el Mundo de las Ideas del Vol 2."},
+
+  {name:"Amefuri Kozō",alias:"El niño paraguas · Disfruten",av:"av-green",tipo:"yokai",bLabel:"Yokai (Amefuri)",bClass:"b-yokai",vol:"Vol 2",
+  desc:"Yokai infantil con aspecto de niño pequeño y paraguas antiguo como sombrero. Solo sabe decir '¡Disfruten!'. Puede transformar gotas de agua en comida. Acompañó a Shion durante su supervivencia en el dominio del Cuervo.",
+  of:["Convierte gotas de agua en comida (arroz, sake, pan de melón, onigiris)","Escucha pensamientos ajenos (no es telepata per se; parece efecto de su naturaleza yokai)"],
+  def:["No tiene cuerpo físico convencional"],
+  trivia:"Gracias a él, Shion sobrevivió meses en el dominio cerrado. Al ver el baño de casa de Yamamoto, llena la habitación de comida por accidente. Personaje cómico cuyo único diálogo es '¡Disfruten!'. Interpretado por Hana como que no puede leer mentes pero sí percibir el contexto emocional del entorno."},
+
+  {name:"Jail (Raiju)",alias:"El mocoso eléctrico",av:"av-green",tipo:"yokai",bLabel:"Yokai (Raiju)",bClass:"b-yokai",vol:"Vol 1",
+  desc:"Aprendiz de Kenji. Joven de 15 años. Yokai tipo Raiju, mascota del dios del trueno. Siempre inexpresivo. Tiene un nombre verdadero que fue robado por los Chaneques. Desarrolló sentimientos románticos por Kenji.",
+  of:["Rayos y descargas eléctricas","Daga corta de energía eléctrica","Invocación de tormentas eléctricas (con suficiente ira)","Comunicación eléctrica ambiental: transmite y recibe mensajes a través de impulsos eléctricos"],
+  def:["Defensa eléctrica de área"],
+  trivia:"Hana descubrió sus sentimientos por Kenji y le dio consejos de conquista que resultaron en una escena épicamente incómoda. Los Chaneques robaron su nombre verdadero. Hana lo vence al final del Vol 1 y absorbe su alma, incorporando la habilidad de descarga eléctrica a su arsenal."},
+
+  {name:"Kenji Arakawa",alias:"K-27 · El viejo · Agente CIA",av:"av-gray",tipo:"agente",bLabel:"Agente CIA",bClass:"b-agente",vol:"Vol 1",
+  desc:"Japonés de 40 años, naturalizado estadounidense. Agente CIA División D-FNOE. 1.79m, complexión atlética, cicatriz de 9cm en torso izquierdo. Ex-hechicero marginado por baja energía vital. Compensó con entrenamiento técnico extremo.",
+  of:["Cuchillas cortas tipo wakizashi","Revólver","Tenshin Kyōkai: sonar de energía vital de baja frecuencia que lee vibraciones del entorno","Concentración de energía vital en puntos específicos para destruir barreras","Talismanes aislantes de área"],
+  def:["Campo disperso de energía vital sobre la piel para amortiguar explosiones","Talismán bloqueador del instinto ajeno"],
+  trivia:"Su plan perfecto falló porque dejó la puerta de su cuarto abierta. Pese a su poca energía vital, es uno de los combatientes más técnicamente hábiles del canon. La poción que le dio a Hana en México expulsó su esencia demoniaca para que los Chaneques la devorasen."},
+
+  {name:"Sebastián",alias:"El ser de otro mundo",av:"av-amber",tipo:"otro",bLabel:"Ser de otro mundo",bClass:"b-otro",vol:"Vol 1",
+  desc:"Joven con rasgos europeos, ojos verdes con brillo morado, pelo plateado, ropa medieval. Proviene de un mundo donde los yokais poderosos enviados por hechiceros se convierten en 'Reyes Demonio'. Vino a evitar que otro Oni sea enviado a su dimensión.",
+  of:["Magia de otro mundo: círculos mágicos, bolas de fuego, jaulas, relámpagos","Fuerza física superior a las escamas demoniacas de Hana","Hechizo de sellado de esencia demoniaca"],
+  def:["Barrera mágica que detiene balas"],
+  trivia:"Selló el poder de Hana creyendo que era un demonio tipo 'viento', sin entender que manipula el espacio. Este error le costará caro. Borrado de los recuerdos del mundo por Chochin Obake. Rei tiene poderes con similitudes notables a los de él."},
+
+  {name:"Hito Ryo",alias:"La trituradora · El hombre martillo",av:"av-blue",tipo:"human",bLabel:"Humano / Ex-demonio",bClass:"b-human",vol:"Vol 1",
+  desc:"Joven coreano de 17-18 años en Kioto. Su cuerpo fue habitado por Chochin Obake durante 2 años. Perdió la memoria. Ordenado, antisocial y racionalista. Al ser purificado y revivido por Hana, recupera su alma humana y sus recuerdos originales.",
+  of:["Barrera de energía vital limitada","Katana de energía vital (heredada de Chochin)"],
+  def:["Lectura de intenciones: habilidad psíquica innata"],
+  trivia:"Presentó examen de estado con 457/500 puntos y estudia con beca. Cometió doble homicidio a los 15 años (sin recordarlo). Después de ser liberado conserva habilidades de hechicero pero no puede usarlas sin riesgo vital."},
+
+  {name:"Voz del Yang",alias:"El eco de luz · El fragmento",av:"av-amber",tipo:"otro",bLabel:"Entidad conceptual",bClass:"b-otro",vol:"Vol 2",
+  desc:"Voz que habla con Hana mientras duerme. Se identifica como 'el yang de algo'. No recuerda quién es. Al final del Vol 2 se sugiere que puede ser la esencia residual de Ryo/Chochin dentro de Hana, despertada por el Mundo de las Ideas.",
+  of:["Desbloqueo del instinto de Hana en el Mundo de las Ideas","Activó la separación de Hana y Hana 2 (involuntariamente al servicio del Cuervo)"],
+  def:["Existencia como concepto puro"],
+  trivia:"El Cuervo usó al Yang como herramienta para separar a Hana de su esencia. La voz describe a los humanos como 'la única raza libre que los dioses temen'."},
+
+  {name:"Shion",alias:"El hermano de Lin",av:"av-teal",tipo:"human",bLabel:"Humano (superviviente)",bClass:"b-aliado",vol:"Vol 2",
+  desc:"Hermano de Lin, unos 30 años. Cabello castaño, cuerpo robusto. Desapareció víctima del Cuervo y quedó atrapado en el dominio cerrado. Sobrevivió meses gracias al yokai Amefuri. Actitud de hermano mayor frustrado.",
+  of:["Experiencia en combate y trampas artesanales","Armas de fuego artesanales"],
+  def:["Experiencia de supervivencia extrema"],
+  trivia:"El Cuervo lo considera una amenaza suficiente como para atraparlo en el dominio. Hana lo lanzó al mar en Japón 'como broma' al salir del dominio. Su reencuentro con Lin es uno de los momentos más emotivos del Vol 2."},
+
+  {name:"Aiko",alias:"La ídol-otaku",av:"av-amber",tipo:"human",bLabel:"Humana (maldita)",bClass:"b-human",vol:"Vol 2",
+  desc:"Adolescente de 15 años, usa buzo en pleno verano. Candidata a idol obligada por su madre. Conoció al Cuervo cuando un chico moribundo lo mencionó frente a ella. Amplios conocimientos de novelas de ciencia ficción y distopías.",
+  of:["Ninguna sobrenatural"],def:["Ninguna sobrenatural"],
+  trivia:"Su análisis del dominio cerrado como 'un cubo Rubik que rota' fue la clave del escape. Aparentemente muere aplastada por el Oni en el dominio, pero reaparece viva en la siguiente línea de tiempo. Hana llora su muerte por primera vez en la historia de la obra. El Secuaz la elimina en el Vol 2 por saber demasiado sobre habilidades conceptuales."},
+
+  {name:"Yamamoto Naomi",alias:"La hermana de Riku",av:"av-blue",tipo:"human",bLabel:"Humana (fallecida)",bClass:"b-human",vol:"Especial 1",
+  desc:"Hermana menor de Riku, 4 años menor. Alegre y cariñosa. Apareció cuando sus padres la abandonaron. Murió atropellada por un camión. Su muerte es la razón por la que Riku se une al grupo de Hana.",
+  of:["Ninguna"],def:["Ninguna"],
+  trivia:"El rumor en la preparatoria dice que se suicidó por Riku, lo que intensificó el odio hacia él. La verdad fue un accidente de tráfico. Motivación principal de Riku para vengar al Cuervo."},
+
+  {name:"Sayori Kasaki",alias:"Tía Sayori",av:"av-purple",tipo:"human",bLabel:"Humana",bClass:"b-human",vol:"Vol 1",
+  desc:"Tía y tutora de Ryo. 37 años, baja estatura, atractiva. Recepcionista. Muy responsable. Acepta la situación sobrenatural con calma. Su madre fue salvada por la madre de Ryo, razón por la que cuida a su sobrino.",
+  of:["Ninguna"],def:["Ninguna"],
+  trivia:"Fue quien consiguió que la policía dejara a Ryo examinar el artefacto piramidal. Se irrita cuando Ryo toca el tema de su independencia económica."},
+
+  {name:"El Dios de la Montaña de Oshino",alias:"Hakusan-Sama",av:"av-teal",tipo:"yokai",bLabel:"Divinidad",bClass:"b-yokai",vol:"Vol 1",
+  desc:"Dios protector de los manantiales de Oshino. Poseyó al sacerdote del templo. Ojos negros y profundos. Mantiene una barrera que purifica seres malignos, causando mareo y náuseas a Hana.",
+  of:["Purificación de yokais y demonios","Barrera de purificación permanente","Teletransportación al plano del templo"],
+  def:["La barrera de Oshino actúa como defensa territorial"],
+  trivia:"Hana lo llama 'racista' porque su barrera afecta demonios sin excepción. Los malditos de Yokohama son enviados a Oshino como refugio seguro. El ente que habría purificado a Chochin si este no hubiera entrado en el cuerpo de Hana."},
+
+  {name:"Kasawa Murichi",alias:"Murichi",av:"av-blue",tipo:"human",bLabel:"Humano",bClass:"b-human",vol:"Vol 1 & 2",
+  desc:"Compañero de clase carismático. Fue quien invitó a Hana al equipo de vóleibol. Bajo la influencia del Cuervo empujó a Yui desde un tercer piso. Asesinado por Yui en un arrebato de locura.",
+  of:["Ninguna sobrenatural"],def:["Ninguna sobrenatural"],
+  trivia:"Su muerte marca el punto de quiebre de Yui y un momento decisivo en la trama del Cuervo."},
+
+  {name:"Yui",alias:"La energética · La yandere",av:"av-amber",tipo:"human",bLabel:"Humana",bClass:"b-human",vol:"Vol 1 & 2",
+  desc:"La más ruidosa y extrovertida. Pelo celeste en trenzas. El Cuervo la manipuló: Kasawa la empujó desde el tercer piso bajo influencia maligna, y eso la quebró. Asesinó a Kasawa con un cuchillo de cocina. Enviada a un centro psiquiátrico.",
+  of:["Cuchillo de cocina (en estado de locura)"],def:["Ninguna sobrenatural"],
+  trivia:"Aceptó psicológicamente que Kasawa la había odiado, ya que eso la hacía 'única'. Hana la noqueó en la nuca para detenerla."},
+
+  {name:"Kenji CIA — Katamura",alias:"El oficial poco convincente",av:"av-gray",tipo:"human",bLabel:"Humano (policía)",bClass:"b-human",vol:"Vol 1",
+  desc:"Oficial de policía asignado al caso del ataque terrorista en la universidad de Kioto. Cara de pocos amigos. Perceptivo: reconoció lo sobrenatural antes que sus superiores.",
+  of:["Ninguna sobrenatural"],def:["Ninguna sobrenatural"],
+  trivia:"Fue el primero en aceptar la explicación de Ryo como más probable que la versión oficial. Le consiguió permiso para examinar el artefacto piramidal de Marie."},
+
+  {name:"Taniguchi Shogo",alias:"El editor",av:"av-gray",tipo:"human",bLabel:"Humano",bClass:"b-human",vol:"Vol 2",
+  desc:"Representante de Satori Ediciones, 50 años, canoso, semicalvo, traje de oficinista. Evalúa la novela de Hana y concluye que 'parece redactada por una niña de primaria'.",
+  of:["Ninguna"],def:["Ninguna"],
+  trivia:"En cierta medida tiene razón: Hana tiene 10 años. La novela está basada en hechos reales con el objetivo de que Sebastián y Kenji la lean y vayan a buscarla."}
+];
+
+function buildCard(p) {
+  const d = document.createElement('div');
+  d.className = 'card';
+  d.innerHTML = `
+    <div class="card-head">
+      <div class="avatar ${p.av}">${p.name.charAt(0)}</div>
+      <div class="card-meta">
+        <div class="card-name">${p.name}</div>
+        <div class="card-alias">${p.alias}</div>
+        <div class="badges">
+          <span class="badge ${p.bClass}">${p.bLabel}</span>
+          <span class="vol-tag">${p.vol}</span>
+        </div>
+      </div>
+    </div>
+    <p class="card-desc">${p.desc}</p>
+    <button class="expand-btn" onclick="toggleCard(this)">▼ Ver habilidades y trivia</button>
+    <div class="card-body">
+      ${p.of && p.of.length ? `<div class="sl">Habilidades ofensivas</div><ul class="sk">${p.of.map(s=>`<li>${s}</li>`).join('')}</ul>` : ''}
+      ${p.def && p.def.length ? `<div class="sl">Habilidades defensivas</div><ul class="sk">${p.def.map(s=>`<li>${s}</li>`).join('')}</ul>` : ''}
+      <div class="trivia">${p.trivia}</div>
+    </div>`;
+  return d;
+}
+
+function renderChars(list) {
+  const c = document.getElementById('char-cards');
+  c.innerHTML = '';
+  list.forEach(p => c.appendChild(buildCard(p)));
+}
+
+function toggleCard(btn) {
+  const card = btn.closest('.card');
+  const isOpen = card.classList.toggle('open');
+  btn.textContent = isOpen ? '▲ Ocultar' : '▼ Ver habilidades y trivia';
+}
+
+function filterChars(tipo, btn) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderChars(tipo === 'all' ? chars : chars.filter(c => c.tipo === tipo));
+}
+
+function switchTab(tab, btn) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.tab-section').forEach(s => s.classList.remove('visible'));
+  document.getElementById('tab-' + tab).classList.add('visible');
+}
+
+renderChars(chars);
+</script>
+</body>
+</html>
